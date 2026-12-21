@@ -18,7 +18,7 @@ struct DolphyView: View {
 
                 Spacer()
 
-                Text("Version 4.0")
+                Text("Version 5.0")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

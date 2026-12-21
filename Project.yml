@@ -15,15 +15,18 @@ targets:
       - BLEScanner.swift
       - NFCTools.swift
       - QRTools.swift
+      - LANTools.swift
+      - ChatCastTools.swift
+      - IRCardTools.swift
+      - DeviceTools.swift
 
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.roby.dolphy
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Dolphy utilise le réseau local pour communiquer avec votre Samsung Smart TV."
-        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Dolphy utilise le Bluetooth pour scanner les appareils BLE proches et explorer leurs services."
-        INFOPLIST_KEY_NFCReaderUsageDescription: "Dolphy utilise le NFC pour lire et écrire des tags compatibles."
-        INFOPLIST_KEY_NSCameraUsageDescription: "Dolphy utilise la caméra pour scanner les QR codes et codes-barres."
+        MARKETING_VERSION: "5.0"
+        CURRENT_PROJECT_VERSION: "50"
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: Dolphy.entitlements
         SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"

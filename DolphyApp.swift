@@ -18,11 +18,21 @@ struct DolphyHome: View {
     @State private var torch = false
     @State private var showInfo = false
 
-    @State private var tvIP = ""
+    @AppStorage("dolphy.tv.ip") private var tvIP = ""
+    @AppStorage("dolphy.tv.token") private var tvToken = ""
+    @AppStorage("dolphy.accent") private var accentName = "cyan"
     @State private var tvStatus = "Non connecté"
     @State private var tvSocket: URLSessionWebSocketTask?
 
-    let blue = Color.cyan
+    var blue: Color {
+        switch accentName {
+        case "violet": return .purple
+        case "vert": return .green
+        case "orange": return .orange
+        case "rose": return .pink
+        default: return .cyan
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -45,6 +55,20 @@ struct DolphyHome: View {
                                 NFCToolsView { selected = "Outils" }
                             } else if selected == "QR" {
                                 QRToolsView { selected = "Outils" }
+                            } else if selected == "LAN" {
+                                LANToolsView { selected = "Outils" }
+                            } else if selected == "Chat" {
+                                NearbyChatView { selected = "Outils" }
+                            } else if selected == "Cast" {
+                                CastToolsView { selected = "Outils" }
+                            } else if selected == "IR" {
+                                IRToolsView { selected = "Outils" }
+                            } else if selected == "Cartes" {
+                                CardDatabaseView { selected = "Outils" }
+                            } else if selected == "Appareil" {
+                                DeviceToolsView { selected = "Outils" }
+                            } else if selected == "Modules" {
+                                ModulesCatalogView { selected = "Outils" }
                             } else if selected == "TV" {
                                 tvScreen
                             } else {
@@ -52,11 +76,16 @@ struct DolphyHome: View {
                             }
                         }
                         .padding()
+                        .frame(maxWidth: .infinity)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                     bottomBar
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea(.container, edges: .horizontal)
             .preferredColorScheme(.dark)
             .sheet(isPresented: $showInfo) {
                 infoScreen
@@ -75,7 +104,7 @@ struct DolphyHome: View {
                     .font(.title.bold())
                     .tracking(3)
 
-                Text("POCKET TOOL V4.0")
+                Text("POCKET TOOL V5.0")
                     .font(.caption2)
                     .foregroundStyle(.gray)
             }
@@ -120,6 +149,21 @@ struct DolphyHome: View {
                 selected = "QR"
             }
 
+            card("Réseau local", "Découvrir les appareils du Wi-Fi",
+                 "wifi.router") {
+                selected = "LAN"
+            }
+
+            card("Dolphy Chat", "Discuter à proximité sans internet",
+                 "bubble.left.and.bubble.right.fill") {
+                selected = "Chat"
+            }
+
+            card("Cast et serveur local", "AirPlay et page locale",
+                 "airplayvideo") {
+                selected = "Cast"
+            }
+
             card("Télécommande TV", "Contrôler ta Samsung",
                  "tv.fill") {
                 selected = "TV"
@@ -149,6 +193,41 @@ struct DolphyHome: View {
             card("Outils QR", "Texte, URL, Wi-Fi et scan caméra",
                  "qrcode") {
                 selected = "QR"
+            }
+
+            card("Réseau local (LAN)", "Appareils, services et ports",
+                 "wifi.router") {
+                selected = "LAN"
+            }
+
+            card("Dolphy Chat", "Chat à proximité sans internet",
+                 "bubble.left.and.bubble.right.fill") {
+                selected = "Chat"
+            }
+
+            card("Cast et serveur local", "AirPlay, page locale et QR",
+                 "airplayvideo") {
+                selected = "Cast"
+            }
+
+            card("Catalogue infrarouge", "Codes IR, favoris et import .ir",
+                 "sensor.tag.radiowaves.forward") {
+                selected = "IR"
+            }
+
+            card("Base de cartes NFC", "Familles de cartes et limites iOS",
+                 "creditcard.fill") {
+                selected = "Cartes"
+            }
+
+            card("Appareil et utilitaires", "Batterie, boussole, son, hash…",
+                 "iphone.gen3") {
+                selected = "Appareil"
+            }
+
+            card("Tous les modules Dolphy", "Android comparé à iPhone",
+                 "square.grid.2x2.fill") {
+                selected = "Modules"
             }
 
             card("Lampe torche", torch ? "Activée" : "Désactivée",
@@ -254,6 +333,31 @@ struct DolphyHome: View {
 
                 remoteButton("KEY_RETURN", "arrow.uturn.backward",
                              title: "Retour")
+
+                HStack {
+                    remoteButton("KEY_CHDOWN", "chevron.down.2", title: "Chaîne -")
+                    remoteButton("KEY_CHUP", "chevron.up.2", title: "Chaîne +")
+                }
+
+                HStack {
+                    remoteButton("KEY_SOURCE", "rectangle.on.rectangle", title: "Source")
+                    remoteButton("KEY_MENU", "list.bullet", title: "Menu")
+                    remoteButton("KEY_GUIDE", "calendar", title: "Guide")
+                }
+
+                HStack {
+                    remoteButton("KEY_PLAY", "play.fill", title: "Lecture")
+                    remoteButton("KEY_PAUSE", "pause.fill", title: "Pause")
+                    remoteButton("KEY_STOP", "stop.fill", title: "Stop")
+                }
+
+                Button {
+                    disconnectTV()
+                } label: {
+                    Label("Déconnecter la TV", systemImage: "wifi.slash")
+                        .font(.caption.bold())
+                        .foregroundStyle(.red)
+                }
             }
             .padding()
             .background(.white.opacity(0.06))
@@ -265,16 +369,34 @@ struct DolphyHome: View {
         Group {
             section("PARAMÈTRES")
 
-            Text("Dolphy V4.0")
+            Text("Dolphy V5.0")
                 .foregroundStyle(.white)
 
             Text("Projet créé par Roby 🐬")
                 .foregroundStyle(.gray)
 
-            Text("V4 : scanner BLE, NFC, QR codes et télécommande Samsung TV.")
+            Text("V5 plein écran : BLE, NFC, QR, LAN, chat, cast, IR, cartes, appareil et télécommande Samsung TV.")
                 .font(.caption)
                 .foregroundStyle(.gray)
                 .multilineTextAlignment(.center)
+
+            Text("COULEUR D'ACCENT")
+                .font(.caption.bold())
+                .foregroundStyle(blue)
+
+            Picker("Couleur", selection: $accentName) {
+                Text("Cyan").tag("cyan")
+                Text("Violet").tag("violet")
+                Text("Vert").tag("vert")
+                Text("Orange").tag("orange")
+                Text("Rose").tag("rose")
+            }
+            .pickerStyle(.segmented)
+
+            card("Tous les modules Dolphy", "Ce qui existe sur Android et sur iPhone",
+                 "square.grid.2x2.fill") {
+                selected = "Modules"
+            }
 
             Button("Informations") {
                 showInfo = true
@@ -300,7 +422,7 @@ struct DolphyHome: View {
                 .font(.system(size: 60))
                 .foregroundStyle(.cyan)
 
-            Text("DOLPHY V4.0")
+            Text("DOLPHY V5.0")
                 .font(.largeTitle.bold())
 
             Text("Créé par Roby 🐬")
@@ -320,7 +442,7 @@ struct DolphyHome: View {
         Text(title)
             .font(.caption.bold())
             .tracking(2)
-            .foregroundStyle(.cyan)
+            .foregroundStyle(blue)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -334,7 +456,7 @@ struct DolphyHome: View {
             HStack(spacing: 15) {
                 Image(systemName: symbol)
                     .font(.title2)
-                    .foregroundStyle(.cyan)
+                    .foregroundStyle(blue)
                     .frame(width: 35)
 
                 VStack(alignment: .leading) {
@@ -350,7 +472,7 @@ struct DolphyHome: View {
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .foregroundStyle(.cyan)
+                    .foregroundStyle(blue)
             }
             .padding()
             .background(.white.opacity(0.07))
@@ -424,6 +546,7 @@ struct DolphyHome: View {
             tvStatus = "Entre l'adresse IP de ta TV."
             return
         }
+        tvIP = address
 
         var components = URLComponents()
         components.scheme = "ws"
@@ -432,9 +555,13 @@ struct DolphyHome: View {
         components.path = "/api/v2/channels/samsung.remote.control"
 
         let appName = Data("Dolphy".utf8).base64EncodedString()
-        components.queryItems = [
-            URLQueryItem(name: "name", value: appName)
-        ]
+        var queryItems = [URLQueryItem(name: "name", value: appName)]
+        if !tvToken.isEmpty {
+            // Token renvoyé par la TV lors d'une connexion précédente acceptée :
+            // il évite de redemander l'autorisation à chaque fois.
+            queryItems.append(URLQueryItem(name: "token", value: tvToken))
+        }
+        components.queryItems = queryItems
 
         guard let url = components.url else {
             tvStatus = "Adresse IP invalide."
@@ -448,6 +575,53 @@ struct DolphyHome: View {
         task.resume()
 
         tvStatus = "Connexion demandée. Accepte sur la TV si elle le demande."
+        receiveTVLoop(task)
+    }
+
+    func disconnectTV() {
+        tvSocket?.cancel(with: .goingAway, reason: nil)
+        tvSocket = nil
+        tvStatus = "TV déconnectée."
+    }
+
+    /// Écoute les réponses de la TV pour confirmer la connexion et
+    /// récupérer le token d'autorisation Samsung.
+    func receiveTVLoop(_ task: URLSessionWebSocketTask) {
+        task.receive { result in
+            switch result {
+            case .success(let message):
+                if case .string(let text) = message,
+                   let data = text.data(using: .utf8),
+                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    let event = json["event"] as? String ?? ""
+                    DispatchQueue.main.async {
+                        if event == "ms.channel.connect" {
+                            if let payload = json["data"] as? [String: Any],
+                               let token = payload["token"] as? String,
+                               !token.isEmpty {
+                                tvToken = token
+                            }
+                            tvStatus = "TV connectée ✅ Tu peux utiliser la télécommande."
+                        } else if event == "ms.channel.unauthorized" {
+                            tvStatus = "La TV a refusé la connexion. Accepte Dolphy sur l'écran de la TV puis réessaie."
+                        } else if event == "ms.error" {
+                            tvStatus = "La TV a renvoyé une erreur. Vérifie l'adresse IP et réessaie."
+                        }
+                    }
+                }
+                // Continue d'écouter tant que cette connexion est la connexion active.
+                if tvSocket === task {
+                    receiveTVLoop(task)
+                }
+            case .failure(let error):
+                DispatchQueue.main.async {
+                    if tvSocket === task {
+                        tvStatus = "Connexion TV interrompue : \(error.localizedDescription)"
+                        tvSocket = nil
+                    }
+                }
+            }
+        }
     }
 
     func sendTVKey(_ key: String) {
