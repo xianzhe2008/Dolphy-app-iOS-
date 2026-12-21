@@ -1,7 +1,6 @@
 
 import SwiftUI
 import AVFoundation
-import CoreBluetooth
 import Foundation
 import UIKit
 
@@ -17,7 +16,6 @@ struct DolphyApp: App {
 struct DolphyHome: View {
     @State private var selected = "Accueil"
     @State private var torch = false
-    @State private var bluetooth = false
     @State private var showInfo = false
 
     @State private var tvIP = ""
@@ -41,6 +39,12 @@ struct DolphyHome: View {
                                 homeScreen
                             } else if selected == "Outils" {
                                 toolsScreen
+                            } else if selected == "BLE" {
+                                BLEScannerView { selected = "Outils" }
+                            } else if selected == "NFC" {
+                                NFCToolsView { selected = "Outils" }
+                            } else if selected == "QR" {
+                                QRToolsView { selected = "Outils" }
                             } else if selected == "TV" {
                                 tvScreen
                             } else {
@@ -71,7 +75,7 @@ struct DolphyHome: View {
                     .font(.title.bold())
                     .tracking(3)
 
-                Text("POCKET TOOL V3.0")
+                Text("POCKET TOOL V4.0")
                     .font(.caption2)
                     .foregroundStyle(.gray)
             }
@@ -101,9 +105,19 @@ struct DolphyHome: View {
                     .notificationOccurred(.success)
             }
 
-            card("Bluetooth", bluetooth ? "Mode démo activé" : "Mode démo désactivé",
+            card("Scanner BLE", "Appareils Bluetooth proches",
                  "antenna.radiowaves.left.and.right") {
-                bluetooth.toggle()
+                selected = "BLE"
+            }
+
+            card("NFC", "Lire et écrire des tags",
+                 "wave.3.right") {
+                selected = "NFC"
+            }
+
+            card("QR codes", "Générer et scanner",
+                 "qrcode") {
+                selected = "QR"
             }
 
             card("Télécommande TV", "Contrôler ta Samsung",
@@ -121,6 +135,21 @@ struct DolphyHome: View {
     var toolsScreen: some View {
         Group {
             section("MES OUTILS")
+
+            card("Scanner BLE", "RSSI, services et GATT",
+                 "antenna.radiowaves.left.and.right") {
+                selected = "BLE"
+            }
+
+            card("Outils NFC", "Lecture, écriture et historique",
+                 "wave.3.right") {
+                selected = "NFC"
+            }
+
+            card("Outils QR", "Texte, URL, Wi-Fi et scan caméra",
+                 "qrcode") {
+                selected = "QR"
+            }
 
             card("Lampe torche", torch ? "Activée" : "Désactivée",
                  "flashlight.on.fill") {
@@ -236,11 +265,16 @@ struct DolphyHome: View {
         Group {
             section("PARAMÈTRES")
 
-            Text("Dolphy V3.0")
+            Text("Dolphy V4.0")
                 .foregroundStyle(.white)
 
             Text("Projet créé par Roby 🐬")
                 .foregroundStyle(.gray)
+
+            Text("V4 : scanner BLE, NFC, QR codes et télécommande Samsung TV.")
+                .font(.caption)
+                .foregroundStyle(.gray)
+                .multilineTextAlignment(.center)
 
             Button("Informations") {
                 showInfo = true
@@ -266,7 +300,7 @@ struct DolphyHome: View {
                 .font(.system(size: 60))
                 .foregroundStyle(.cyan)
 
-            Text("DOLPHY V3.0")
+            Text("DOLPHY V4.0")
                 .font(.largeTitle.bold())
 
             Text("Créé par Roby 🐬")
