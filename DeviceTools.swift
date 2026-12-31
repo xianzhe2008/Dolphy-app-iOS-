@@ -8,7 +8,7 @@ import AVFoundation
 
 final class CompassManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var heading: Double?
-    @Published var status = "Boussole arrêtée."
+    @Published var status = "指南针已停止。"
     private let manager = CLLocationManager()
 
     override init() {
@@ -18,17 +18,17 @@ final class CompassManager: NSObject, ObservableObject, CLLocationManagerDelegat
 
     func start() {
         guard CLLocationManager.headingAvailable() else {
-            status = "Boussole non disponible sur cet appareil."
+            status = "此设备没有可用的指南针。"
             return
         }
         manager.requestWhenInUseAuthorization()
         manager.startUpdatingHeading()
-        status = "Boussole active. Éloigne l'iPhone des aimants et du métal."
+        status = "指南针已启动。请让 iPhone 远离磁铁和金属。"
     }
 
     func stop() {
         manager.stopUpdatingHeading()
-        status = "Boussole arrêtée."
+        status = "指南针已停止。"
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
@@ -40,7 +40,7 @@ final class CompassManager: NSObject, ObservableObject, CLLocationManagerDelegat
 
     var cardinal: String {
         guard let heading else { return "—" }
-        let directions = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]
+        let directions = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"]
         let index = Int((heading + 22.5) / 45) % 8
         return directions[index]
     }
@@ -112,13 +112,13 @@ struct DeviceToolsView: View {
         _ = refreshTick
         UIDevice.current.isBatteryMonitoringEnabled = true
         let level = UIDevice.current.batteryLevel
-        let percent = level >= 0 ? "\(Int(level * 100)) %" : "inconnu"
+        let percent = level >= 0 ? "\(Int(level * 100)) %" : "未知"
         let state: String
         switch UIDevice.current.batteryState {
-        case .charging: state = "en charge"
-        case .full: state = "pleine"
-        case .unplugged: state = "sur batterie"
-        default: state = "état inconnu"
+        case .charging: state = "充电中"
+        case .full: state = "已充满"
+        case .unplugged: state = "使用电池"
+        default: state = "状态未知"
         }
         return "\(percent) — \(state)"
     }
@@ -130,29 +130,29 @@ struct DeviceToolsView: View {
         let free = (attributes?[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
-        return "\(formatter.string(fromByteCount: free)) libres sur \(formatter.string(fromByteCount: total))"
+        return "可用 \(formatter.string(fromByteCount: free))，共 \(formatter.string(fromByteCount: total))"
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             backButton(onBack)
-            toolTitle("APPAREIL ET UTILITAIRES")
+            toolTitle("设备与实用工具")
 
             infoCard("iPhone", "\(UIDevice.current.model) • \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
-            infoCard("Écran plein écran", "\(Int(UIScreen.main.bounds.width)) × \(Int(UIScreen.main.bounds.height)) points • échelle ×\(Int(UIScreen.main.scale)) • \(Int(UIScreen.main.nativeBounds.width)) × \(Int(UIScreen.main.nativeBounds.height)) pixels")
-            infoCard("Batterie", batteryText)
-            infoCard("Stockage", storageText)
+            infoCard("屏幕", "\(Int(UIScreen.main.bounds.width)) × \(Int(UIScreen.main.bounds.height)) 点 • 倍率 ×\(Int(UIScreen.main.scale)) • \(Int(UIScreen.main.nativeBounds.width)) × \(Int(UIScreen.main.nativeBounds.height)) 像素")
+            infoCard("电池", batteryText)
+            infoCard("存储", storageText)
 
             Button {
                 refreshTick += 1
             } label: {
-                Label("Actualiser les infos", systemImage: "arrow.clockwise")
+                Label("刷新信息", systemImage: "arrow.clockwise")
                     .font(.caption.bold())
             }
             .foregroundStyle(.cyan)
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("LUMINOSITÉ")
+                Text("屏幕亮度")
                     .font(.caption.bold())
                     .foregroundStyle(.cyan)
                 Slider(value: $brightness, in: 0.05...1) { _ in
@@ -167,7 +167,7 @@ struct DeviceToolsView: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("BOUSSOLE")
+                Text("指南针")
                     .font(.caption.bold())
                     .foregroundStyle(.cyan)
                 if let heading = compass.heading {
@@ -186,7 +186,7 @@ struct DeviceToolsView: View {
                         compass.heading = nil
                     }
                 } label: {
-                    Label(compass.heading == nil ? "Démarrer la boussole" : "Arrêter la boussole", systemImage: "safari")
+                    Label(compass.heading == nil ? "启动指南针" : "停止指南针", systemImage: "safari")
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(.white.opacity(0.12))
@@ -199,10 +199,10 @@ struct DeviceToolsView: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("GÉNÉRATEUR DE SON")
+                Text("声音发生器")
                     .font(.caption.bold())
                     .foregroundStyle(.cyan)
-                Text("Fréquence : \(Int(frequency)) Hz")
+                Text("频率：\(Int(frequency)) Hz")
                     .font(.caption)
                     .foregroundStyle(.white)
                 Slider(value: $frequency, in: 50...4000, step: 10)
@@ -213,7 +213,7 @@ struct DeviceToolsView: View {
                         tone.play(frequency: frequency)
                     }
                 } label: {
-                    Label(tone.isPlaying ? "Arrêter le son" : "Jouer la tonalité", systemImage: tone.isPlaying ? "stop.fill" : "waveform")
+                    Label(tone.isPlaying ? "停止发声" : "播放音调", systemImage: tone.isPlaying ? "stop.fill" : "waveform")
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(.cyan)
@@ -226,10 +226,10 @@ struct DeviceToolsView: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("TEXTE, HASH ET MOTS DE PASSE")
+                Text("文本、哈希与密码")
                     .font(.caption.bold())
                     .foregroundStyle(.cyan)
-                TextField("Texte à transformer", text: $textInput)
+                TextField("待处理文本", text: $textInput)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .padding()
@@ -242,15 +242,15 @@ struct DeviceToolsView: View {
                         let digest = SHA256.hash(data: Data(textInput.utf8))
                         textOutput = digest.map { String(format: "%02x", $0) }.joined()
                     }
-                    smallButton("Base64 +") {
+                    smallButton("Base64 编码") {
                         textOutput = Data(textInput.utf8).base64EncodedString()
                     }
-                    smallButton("Base64 −") {
+                    smallButton("Base64 解码") {
                         if let data = Data(base64Encoded: textInput),
                            let decoded = String(data: data, encoding: .utf8) {
                             textOutput = decoded
                         } else {
-                            textOutput = "Base64 invalide."
+                            textOutput = "无效的 Base64。"
                         }
                     }
                 }
@@ -258,10 +258,10 @@ struct DeviceToolsView: View {
                     smallButton("UUID") {
                         textOutput = UUID().uuidString
                     }
-                    smallButton("Mot de passe") {
+                    smallButton("密码") {
                         textOutput = Self.generatePassword()
                     }
-                    smallButton("Copier") {
+                    smallButton("复制") {
                         UIPasteboard.general.string = textOutput
                     }
                 }
@@ -332,9 +332,9 @@ struct ModulesCatalogView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             backButton(onBack)
-            toolTitle("TOUS LES MODULES DOLPHY")
+            toolTitle("DOLPHY 全部模块")
 
-            Text("Équivalence entre Dolphy Android et cette version iPhone, module par module.")
+            Text("Dolphy Android 与本 iPhone 版本逐模块对照。")
                 .font(.caption)
                 .foregroundStyle(.gray)
 
@@ -347,10 +347,10 @@ struct ModulesCatalogView: View {
                             .font(.headline)
                             .foregroundStyle(.white)
                     }
-                    Text("Android : \(module.android)")
+                    Text("Android：\(module.android)")
                         .font(.caption)
                         .foregroundStyle(.gray)
-                    Text("iPhone : \(module.ios)")
+                    Text("iPhone：\(module.ios)")
                         .font(.caption)
                         .foregroundStyle(.white)
                 }
@@ -363,21 +363,21 @@ struct ModulesCatalogView: View {
     }
 
     static let modules: [ModuleInfo] = [
-        ModuleInfo(name: "Scanner BLE / NRF", android: "scan, RSSI, services, GATT", ios: "disponible dans Dolphy ✅", available: true),
-        ModuleInfo(name: "NFC lecture / écriture", android: "lecture, écriture, historique", ios: "NDEF disponible ✅", available: true),
-        ModuleInfo(name: "QR codes", android: "génération et scan", ios: "disponible, avec QR Wi-Fi ✅", available: true),
-        ModuleInfo(name: "Réseau local", android: "scan LAN, diagnostics, imprimantes", ios: "découverte Bonjour + test de ports ✅", available: true),
-        ModuleInfo(name: "Télécommande TV", android: "IR et réseau", ios: "Samsung TV en Wi-Fi ✅", available: true),
-        ModuleInfo(name: "Chat à proximité", android: "chat BLE sans internet", ios: "chat Multipeer sans internet ✅", available: true),
-        ModuleInfo(name: "Cast / page locale", android: "Chromecast, DLNA, serveur local", ios: "AirPlay + serveur local ✅ (DLNA limité)", available: true),
-        ModuleInfo(name: "Catalogue IR", android: "base Flipper-IRDB + émission", ios: "catalogue + import .ir ✅, émission impossible (pas d'IR)", available: false),
-        ModuleInfo(name: "Base de cartes", android: "référence NFC/RFID", ios: "disponible ✅", available: true),
-        ModuleInfo(name: "Outils appareil", android: "thèmes, widgets, compagnon", ios: "batterie, écran, boussole, son, hash, mots de passe ✅", available: true),
-        ModuleInfo(name: "BLE advertising / spam", android: "payloads Apple, Samsung…", ios: "bloqué par iOS, non inclus ❌", available: false),
-        ModuleInfo(name: "Clavier / souris HID", android: "Bluetooth HID + scripts", ios: "non exposé aux apps iOS ❌", available: false),
-        ModuleInfo(name: "Émulation NFC / clonage", android: "HCE Type 4", ios: "non proposé par iOS ❌", available: false),
-        ModuleInfo(name: "RFID 125 kHz", android: "lecture selon matériel", ios: "pas de lecteur 125 kHz sur iPhone ❌", available: false),
-        ModuleInfo(name: "Plugins Python / DEX", android: "plugins installables", ios: "code arbitraire non autorisé, modules intégrés Swift ❌", available: false),
-        ModuleInfo(name: "Jammers et attaques", android: "IR/BLE/Wi-Fi disruption", ios: "non inclus : nuisance et blocages iOS ❌", available: false)
+        ModuleInfo(name: "BLE / NRF 扫描", android: "扫描、RSSI、服务、GATT", ios: "Dolphy 中可用 ✅", available: true),
+        ModuleInfo(name: "NFC 读写", android: "读取、写入、历史记录", ios: "NDEF disponible ✅", available: true),
+        ModuleInfo(name: "二维码", android: "生成与扫描", ios: "可用，支持 Wi-Fi 二维码 ✅", available: true),
+        ModuleInfo(name: "局域网", android: "局域网扫描、诊断、打印机", ios: "Bonjour 发现 + 端口测试 ✅", available: true),
+        ModuleInfo(name: "电视遥控", android: "红外与网络", ios: "Samsung TV Wi-Fi 遥控 ✅", available: true),
+        ModuleInfo(name: "附近聊天", android: "无需联网的 BLE 聊天", ios: "无需联网的 Multipeer 聊天 ✅", available: true),
+        ModuleInfo(name: "投屏 / 本地页面", android: "Chromecast、DLNA、本地服务器", ios: "AirPlay + 本地服务器 ✅（DLNA 功能有限）", available: true),
+        ModuleInfo(name: "红外目录", android: "Flipper-IRDB 数据库 + 发射", ios: "目录 + 导入 .ir ✅，无法发射（没有红外发射器）", available: false),
+        ModuleInfo(name: "卡片数据库", android: "NFC/RFID 参考", ios: "可用 ✅", available: true),
+        ModuleInfo(name: "设备工具", android: "主题、小组件、伴侣应用", ios: "电池、屏幕、指南针、声音、哈希、密码 ✅", available: true),
+        ModuleInfo(name: "BLE 广播 / 垃圾广播", android: "Apple、Samsung 等广播载荷", ios: "受 iOS 限制，未包含 ❌", available: false),
+        ModuleInfo(name: "键盘 / 鼠标 HID", android: "蓝牙 HID + 脚本", ios: "不向 iOS App 开放 ❌", available: false),
+        ModuleInfo(name: "NFC 模拟 / 克隆", android: "HCE Type 4", ios: "iOS 不提供 ❌", available: false),
+        ModuleInfo(name: "RFID 125 kHz", android: "取决于硬件是否支持读取", ios: "iPhone 没有 125 kHz 读卡器 ❌", available: false),
+        ModuleInfo(name: "Python / DEX 插件", android: "可安装插件", ios: "不允许运行任意代码，仅内置 Swift 模块 ❌", available: false),
+        ModuleInfo(name: "干扰器与攻击功能", android: "IR/BLE/Wi-Fi 干扰", ios: "未包含：属于干扰行为且受 iOS 限制 ❌", available: false)
     ]
 }

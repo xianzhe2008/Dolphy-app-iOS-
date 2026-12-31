@@ -155,8 +155,8 @@ struct QRScannerCameraView: UIViewRepresentable {
 struct QRToolsView: View {
     var onBack: () -> Void
 
-    @State private var mode = "Générer"
-    @State private var generateMode = "Texte / URL"
+    @State private var mode = "生成"
+    @State private var generateMode = "文本 / 网址"
     @State private var text = ""
     @State private var ssid = ""
     @State private var password = ""
@@ -193,24 +193,24 @@ struct QRToolsView: View {
                 Button {
                     onBack()
                 } label: {
-                    Label("Retour", systemImage: "chevron.left")
+                    Label("返回", systemImage: "chevron.left")
                 }
                 .foregroundStyle(.cyan)
                 Spacer()
             }
 
-            Text("OUTILS QR")
+            Text("二维码工具")
                 .font(.caption.bold())
                 .tracking(2)
                 .foregroundStyle(.cyan)
 
-            Picker("Mode", selection: $mode) {
-                Text("Générer").tag("Générer")
-                Text("Scanner").tag("Scanner")
+            Picker("模式", selection: $mode) {
+                Text("生成").tag("生成")
+                Text("扫描").tag("扫描")
             }
             .pickerStyle(.segmented)
 
-            if mode == "Générer" {
+            if mode == "生成" {
                 generateSection
             } else {
                 scanSection
@@ -225,27 +225,27 @@ struct QRToolsView: View {
 
     private var generateSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("Type de QR", selection: $generateMode) {
-                Text("Texte / URL").tag("Texte / URL")
+            Picker("二维码类型", selection: $generateMode) {
+                Text("文本 / 网址").tag("文本 / 网址")
                 Text("Wi-Fi").tag("Wi-Fi")
             }
             .pickerStyle(.segmented)
 
             if generateMode == "Wi-Fi" {
-                field("Nom du réseau (SSID)", text: $ssid)
+                field("网络名称（SSID）", text: $ssid)
                 if security != "nopass" {
-                    field("Mot de passe Wi-Fi", text: $password)
+                    field("Wi-Fi 密码", text: $password)
                 }
-                Picker("Sécurité", selection: $security) {
+                Picker("加密方式", selection: $security) {
                     Text("WPA / WPA2").tag("WPA")
                     Text("WEP").tag("WEP")
-                    Text("Aucune").tag("nopass")
+                    Text("无").tag("nopass")
                 }
                 .pickerStyle(.segmented)
-                Toggle("Réseau masqué", isOn: $hiddenNetwork)
+                Toggle("隐藏网络", isOn: $hiddenNetwork)
                     .foregroundStyle(.white)
             } else {
-                field("Texte ou URL", text: $text)
+                field("文本或网址", text: $text)
             }
 
             if let qrImage {
@@ -262,7 +262,7 @@ struct QRToolsView: View {
                 Button {
                     showShare = true
                 } label: {
-                    Label("Partager le QR code", systemImage: "square.and.arrow.up")
+                    Label("分享二维码", systemImage: "square.and.arrow.up")
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(.cyan)
@@ -270,7 +270,7 @@ struct QRToolsView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
             } else {
-                Text("Remplis le champ ci-dessus pour générer ton QR code.")
+                Text("填写上方内容即可生成二维码。")
                     .font(.caption)
                     .foregroundStyle(.gray)
             }
@@ -285,18 +285,18 @@ struct QRToolsView: View {
                 }
                 .frame(height: 320)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
-                Text("Pointe la caméra vers un QR code ou un code-barres.")
+                Text("将摄像头对准二维码或条形码。")
                     .font(.caption)
                     .foregroundStyle(.gray)
             } else if cameraDenied {
-                Text("⚠️ Accès caméra refusé. Autorise la caméra pour Dolphy dans Réglages iOS > Confidentialité > Appareil photo.")
+                Text("⚠️ 相机访问被拒绝。请在 iOS「设置 > 隐私与安全性 > 相机」中允许 Dolphy 使用相机。")
                     .font(.caption)
                     .foregroundStyle(.orange)
             } else {
                 Button {
                     requestCamera()
                 } label: {
-                    Label("Activer la caméra pour scanner", systemImage: "camera.fill")
+                    Label("开启相机以扫描", systemImage: "camera.fill")
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(.cyan)
@@ -307,7 +307,7 @@ struct QRToolsView: View {
 
             if let scannedCode {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("CODE SCANNÉ")
+                    Text("扫描结果")
                         .font(.caption.bold())
                         .foregroundStyle(.cyan)
                     Text(scannedCode)
@@ -318,13 +318,13 @@ struct QRToolsView: View {
                         Button {
                             UIPasteboard.general.string = scannedCode
                         } label: {
-                            Label("Copier", systemImage: "doc.on.doc")
+                            Label("复制", systemImage: "doc.on.doc")
                         }
                         if let url = URL(string: scannedCode),
                            let scheme = url.scheme,
                            ["http", "https"].contains(scheme.lowercased()) {
                             Link(destination: url) {
-                                Label("Ouvrir le lien", systemImage: "safari")
+                                Label("打开链接", systemImage: "safari")
                             }
                         }
                     }

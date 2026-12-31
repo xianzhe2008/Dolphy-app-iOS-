@@ -12,7 +12,7 @@ struct NFCRecordItem: Identifiable {
 // MARK: - Gestionnaire NFC
 
 final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate {
-    @Published var status = "Prêt. Approche un tag NFC de l'iPhone."
+    @Published var status = "就绪。请将 NFC 标签靠近 iPhone。"
     @Published var records: [NFCRecordItem] = []
     @Published var history: [String] = []
 
@@ -30,21 +30,21 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
 
     func scan() {
         guard isAvailable else {
-            status = "NFC non disponible sur cet iPhone ou dans cette signature d'app."
+            status = "此 iPhone 或当前 App 签名下无法使用 NFC。"
             return
         }
         pendingWriteMessage = nil
-        startSession(alert: "Approche le tag NFC du haut de l'iPhone.")
+        startSession(alert: "将 NFC 标签靠近 iPhone 顶部。")
     }
 
     func write(text: String, isURL: Bool) {
         guard isAvailable else {
-            status = "NFC non disponible sur cet iPhone ou dans cette signature d'app."
+            status = "此 iPhone 或当前 App 签名下无法使用 NFC。"
             return
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            status = "Écris d'abord le texte ou l'URL à enregistrer sur le tag."
+            status = "请先填写要写入标签的文本或网址。"
             return
         }
 
@@ -59,16 +59,16 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
         } else {
             payload = NFCNDEFPayload.wellKnownTypeTextPayload(
                 string: trimmed,
-                locale: Locale(identifier: "fr_FR")
+                locale: Locale(identifier: "zh_CN")
             )
         }
 
         guard let payload else {
-            status = "Contenu invalide pour un tag NFC."
+            status = "内容对 NFC 标签无效。"
             return
         }
         pendingWriteMessage = NFCNDEFMessage(records: [payload])
-        startSession(alert: "Approche le tag NFC à écrire du haut de l'iPhone.")
+        startSession(alert: "将待写入的 NFC 标签靠近 iPhone 顶部。")
     }
 
     func clearHistory() {
@@ -84,7 +84,7 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
         )
         newSession.alertMessage = alert
         session = newSession
-        status = "Session NFC ouverte…"
+        status = "正在打开 NFC 会话…"
         newSession.begin()
     }
 
@@ -101,19 +101,19 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
         message.records.enumerated().map { index, payload in
             let type = String(data: payload.type, encoding: .utf8) ?? "?"
             if let url = payload.wellKnownTypeURIPayload() {
-                return NFCRecordItem(title: "Enregistrement \(index + 1) • URL", detail: url.absoluteString)
+                return NFCRecordItem(title: "记录 \(index + 1) • 网址", detail: url.absoluteString)
             }
             let textResult = payload.wellKnownTypeTextPayload()
             if let text = textResult.0 {
-                return NFCRecordItem(title: "Enregistrement \(index + 1) • Texte", detail: text)
+                return NFCRecordItem(title: "记录 \(index + 1) • 文本", detail: text)
             }
             if let text = String(data: payload.payload, encoding: .utf8), !text.isEmpty {
-                return NFCRecordItem(title: "Enregistrement \(index + 1) • \(type)", detail: text)
+                return NFCRecordItem(title: "记录 \(index + 1) • \(type)", detail: text)
             }
             let hex = payload.payload.map { String(format: "%02X", $0) }.joined(separator: " ")
             return NFCRecordItem(
-                title: "Enregistrement \(index + 1) • \(type)",
-                detail: hex.isEmpty ? "(vide)" : hex
+                title: "记录 \(index + 1) • \(type)",
+                detail: hex.isEmpty ? "（空）" : hex
             )
         }
     }
@@ -130,9 +130,9 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
             }
             if let readerError = error as? NFCReaderError,
                readerError.code == .readerSessionInvalidationErrorUserCanceled {
-                self.status = "Lecture NFC annulée."
+                self.status = "已取消 NFC 读取。"
             } else {
-                self.status = "Session NFC terminée : \(error.localizedDescription)"
+                self.status = "NFC 会话结束：\(error.localizedDescription)"
             }
         }
     }
@@ -148,18 +148,18 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
             guard let self else { return }
             if let connectError {
                 DispatchQueue.main.async {
-                    self.status = "Connexion au tag impossible : \(connectError.localizedDescription)"
+                    self.status = "无法连接标签：\(connectError.localizedDescription)"
                 }
-                session.invalidate(errorMessage: "Connexion au tag impossible.")
+                session.invalidate(errorMessage: "无法连接标签。")
                 return
             }
 
             tag.queryNDEFStatus { status, capacity, queryError in
                 if let queryError {
                     DispatchQueue.main.async {
-                        self.status = "Tag illisible : \(queryError.localizedDescription)"
+                        self.status = "无法读取标签：\(queryError.localizedDescription)"
                     }
-                    session.invalidate(errorMessage: "Tag NFC illisible.")
+                    session.invalidate(errorMessage: "无法读取 NFC 标签。")
                     return
                 }
 
@@ -180,9 +180,9 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
     ) {
         guard status != .notSupported else {
             DispatchQueue.main.async {
-                self.status = "Ce tag ne contient pas de données NDEF lisibles par iOS."
+                self.status = "此标签不含 iOS 可读取的 NDEF 数据。"
             }
-            session.invalidate(errorMessage: "Tag non compatible NDEF.")
+            session.invalidate(errorMessage: "标签不兼容 NDEF。")
             return
         }
 
@@ -190,21 +190,21 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
             guard let self else { return }
             DispatchQueue.main.async {
                 if let error {
-                    self.status = "Lecture impossible : \(error.localizedDescription)"
+                    self.status = "读取失败：\(error.localizedDescription)"
                     return
                 }
                 guard let message else {
-                    self.status = "Tag vide (capacité \(capacity) octets)."
+                    self.status = "标签为空（容量 \(capacity) 字节）。"
                     self.records = []
                     return
                 }
                 self.records = self.describe(message: message)
-                let writable = status == .readWrite ? "modifiable" : "lecture seule"
-                self.status = "Tag lu ✅ \(message.records.count) enregistrement(s), \(writable), capacité \(capacity) octets."
-                self.addHistory(self.records.first?.detail ?? "Tag NFC lu")
+                let writable = status == .readWrite ? "可写入" : "只读"
+                self.status = "已读取标签 ✅ \(message.records.count) 条记录，\(writable)，容量 \(capacity) 字节。"
+                self.addHistory(self.records.first?.detail ?? "已读取 NFC 标签")
             }
             self.suppressInvalidationStatus = true
-            session.alertMessage = "Tag lu ✅"
+            session.alertMessage = "已读取标签 ✅"
             session.invalidate()
         }
     }
@@ -219,17 +219,17 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
         guard status == .readWrite else {
             DispatchQueue.main.async {
                 self.status = status == .readOnly
-                    ? "Ce tag est en lecture seule, écriture impossible."
-                    : "Ce tag ne supporte pas l'écriture NDEF."
+                    ? "此标签为只读，无法写入。"
+                    : "此标签不支持写入 NDEF。"
             }
-            session.invalidate(errorMessage: "Tag non modifiable.")
+            session.invalidate(errorMessage: "标签不可写入。")
             return
         }
         guard message.length <= capacity else {
             DispatchQueue.main.async {
-                self.status = "Contenu trop long : \(message.length) octets pour \(capacity) disponibles."
+                self.status = "内容过长：\(message.length) 字节，可用容量 \(capacity) 字节。"
             }
-            session.invalidate(errorMessage: "Contenu trop long pour ce tag.")
+            session.invalidate(errorMessage: "内容对此标签过长。")
             return
         }
 
@@ -237,19 +237,19 @@ final class NFCManager: NSObject, ObservableObject, NFCNDEFReaderSessionDelegate
             guard let self else { return }
             DispatchQueue.main.async {
                 if let error {
-                    self.status = "Écriture impossible : \(error.localizedDescription)"
+                    self.status = "写入失败：\(error.localizedDescription)"
                 } else {
-                    self.status = "Tag écrit ✅"
+                    self.status = "已写入标签 ✅"
                     self.records = self.describe(message: message)
-                    self.addHistory("Écrit : \(self.records.first?.detail ?? "")")
+                    self.addHistory("已写入：\(self.records.first?.detail ?? "")")
                 }
             }
             if error == nil {
                 self.suppressInvalidationStatus = true
-                session.alertMessage = "Tag écrit ✅"
+                session.alertMessage = "已写入标签 ✅"
                 session.invalidate()
             } else {
-                session.invalidate(errorMessage: "Écriture NFC impossible.")
+                session.invalidate(errorMessage: "无法进行 NFC 写入。")
             }
         }
     }
@@ -261,7 +261,7 @@ struct NFCToolsView: View {
     var onBack: () -> Void
     @StateObject private var manager = NFCManager()
     @State private var writeText = ""
-    @State private var writeMode = "Texte"
+    @State private var writeMode = "文本"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -269,19 +269,19 @@ struct NFCToolsView: View {
                 Button {
                     onBack()
                 } label: {
-                    Label("Retour", systemImage: "chevron.left")
+                    Label("返回", systemImage: "chevron.left")
                 }
                 .foregroundStyle(.cyan)
                 Spacer()
             }
 
-            Text("OUTILS NFC")
+            Text("NFC 工具")
                 .font(.caption.bold())
                 .tracking(2)
                 .foregroundStyle(.cyan)
 
             if !manager.isAvailable {
-                Text("⚠️ La lecture NFC n'est pas disponible ici. Sur iPhone, elle demande l'entitlement NFC dans la signature de l'app ; si tu resignes l'IPA, vérifie qu'il est conservé.")
+                Text("⚠️ 此处无法使用 NFC 读取。在 iPhone 上，NFC 读取需要 App 签名中包含 NFC 权限（entitlement）；如果你重签此 IPA，请确保保留该权限。")
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
@@ -293,7 +293,7 @@ struct NFCToolsView: View {
             Button {
                 manager.scan()
             } label: {
-                Label("Lire un tag NFC", systemImage: "wave.3.right")
+                Label("读取 NFC 标签", systemImage: "wave.3.right")
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(.cyan)
@@ -302,18 +302,18 @@ struct NFCToolsView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("ÉCRIRE SUR UN TAG")
+                Text("写入标签")
                     .font(.caption.bold())
                     .foregroundStyle(.cyan)
 
-                Picker("Type", selection: $writeMode) {
-                    Text("Texte").tag("Texte")
-                    Text("URL").tag("URL")
+                Picker("类型", selection: $writeMode) {
+                    Text("文本").tag("文本")
+                    Text("网址").tag("网址")
                 }
                 .pickerStyle(.segmented)
 
                 TextField(
-                    writeMode == "URL" ? "Exemple : exemple.com" : "Texte à écrire sur le tag",
+                    writeMode == "网址" ? "示例：example.com" : "要写入标签的文本",
                     text: $writeText
                 )
                 .textInputAutocapitalization(.never)
@@ -324,9 +324,9 @@ struct NFCToolsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
                 Button {
-                    manager.write(text: writeText, isURL: writeMode == "URL")
+                    manager.write(text: writeText, isURL: writeMode == "网址")
                 } label: {
-                    Label("Écrire sur le tag", systemImage: "pencil.and.outline")
+                    Label("写入标签", systemImage: "pencil.and.outline")
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(.white.opacity(0.12))
@@ -339,7 +339,7 @@ struct NFCToolsView: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
             if !manager.records.isEmpty {
-                Text("CONTENU DU TAG")
+                Text("标签内容")
                     .font(.caption.bold())
                     .foregroundStyle(.cyan)
                 ForEach(manager.records) { record in
@@ -361,11 +361,11 @@ struct NFCToolsView: View {
 
             if !manager.history.isEmpty {
                 HStack {
-                    Text("HISTORIQUE")
+                    Text("历史记录")
                         .font(.caption.bold())
                         .foregroundStyle(.cyan)
                     Spacer()
-                    Button("Effacer") {
+                    Button("清除") {
                         manager.clearHistory()
                     }
                     .font(.caption)
@@ -378,7 +378,7 @@ struct NFCToolsView: View {
                 }
             }
 
-            Text("Limites iOS : lecture/écriture NDEF uniquement. Pas d'émulation de carte, pas de clonage d'UID, pas de RFID 125 kHz.")
+            Text("iOS 限制：仅支持 NDEF 读写，不支持卡片模拟、UID 克隆和 125 kHz RFID。")
                 .font(.caption2)
                 .foregroundStyle(.gray)
         }

@@ -13,20 +13,20 @@ struct LANService: Identifiable, Hashable {
     var friendlyType: String {
         switch type {
         case "_airplay._tcp": return "AirPlay"
-        case "_raop._tcp": return "AirPlay audio"
+        case "_raop._tcp": return "AirPlay 音频"
         case "_googlecast._tcp": return "Google Cast / Chromecast"
-        case "_ipp._tcp", "_ipps._tcp", "_printer._tcp": return "Imprimante"
-        case "_http._tcp": return "Site / appareil web local"
-        case "_https._tcp": return "Site / appareil web local (HTTPS)"
-        case "_smb._tcp": return "Partage de fichiers SMB"
+        case "_ipp._tcp", "_ipps._tcp", "_printer._tcp": return "打印机"
+        case "_http._tcp": return "本地 Web 站点/设备"
+        case "_https._tcp": return "本地 Web 站点/设备（HTTPS）"
+        case "_smb._tcp": return "SMB 文件共享"
         case "_ssh._tcp", "_sftp-ssh._tcp": return "SSH / SFTP"
         case "_ftp._tcp": return "FTP"
         case "_spotify-connect._tcp": return "Spotify Connect"
         case "_homekit._tcp", "_hap._tcp": return "HomeKit"
-        case "_companion-link._tcp": return "Appareil Apple"
+        case "_companion-link._tcp": return "Apple 设备"
         case "_airdrop._tcp": return "AirDrop"
-        case "_daap._tcp", "_dacp._tcp": return "Partage multimédia Apple"
-        case "_dolphy-chat._tcp", "_dolphy-chat._udp": return "Dolphy Chat"
+        case "_daap._tcp", "_dacp._tcp": return "Apple 媒体共享"
+        case "_dolphy-chat._tcp", "_dolphy-chat._udp": return "Dolphy 聊天"
         default: return type
         }
     }
@@ -43,7 +43,7 @@ struct PortResult: Identifiable {
 
 final class LANManager: ObservableObject {
     @Published var services: [LANService] = []
-    @Published var status = "Prêt à découvrir les appareils de ton réseau local."
+    @Published var status = "准备发现你局域网中的设备。"
     @Published var isBrowsing = false
     @Published var portResults: [PortResult] = []
     @Published var isPortScanning = false
@@ -63,9 +63,9 @@ final class LANManager: ObservableObject {
     static let commonPorts: [(Int, String)] = [
         (21, "FTP"), (22, "SSH"), (23, "Telnet"), (25, "SMTP"), (53, "DNS"),
         (80, "HTTP"), (110, "POP3"), (139, "NetBIOS"), (143, "IMAP"),
-        (443, "HTTPS"), (445, "SMB"), (554, "RTSP caméra"), (631, "Imprimante IPP"),
-        (8001, "Samsung TV"), (8002, "Samsung TV sécurisé"), (8080, "HTTP alternatif"),
-        (8443, "HTTPS alternatif"), (9000, "Service web"), (32400, "Plex"),
+        (443, "HTTPS"), (445, "SMB"), (554, "RTSP 摄像头"), (631, "IPP 打印机"),
+        (8001, "三星电视"), (8002, "三星电视（安全连接）"), (8080, "备用 HTTP"),
+        (8443, "备用 HTTPS"), (9000, "Web 服务"), (32400, "Plex"),
         (62078, "iPhone / iPad (lockdown)")
     ]
 
@@ -103,7 +103,7 @@ final class LANManager: ObservableObject {
         stopBrowsing()
         services.removeAll()
         isBrowsing = true
-        status = "Recherche des appareils et services du réseau local…"
+        status = "正在搜索局域网中的设备与服务…"
 
         for type in Self.serviceTypes {
             let descriptor = NWBrowser.Descriptor.bonjour(type: type, domain: nil)
@@ -122,13 +122,13 @@ final class LANManager: ObservableObject {
                             }
                         }
                     }
-                    self.status = "\(self.services.count) service(s) découvert(s) sur le réseau local."
+                    self.status = "在局域网中发现 \(self.services.count) 项服务。"
                 }
             }
             browser.stateUpdateHandler = { [weak self] state in
                 if case .failed(let error) = state {
                     DispatchQueue.main.async {
-                        self?.status = "Découverte réseau limitée : \(error.localizedDescription)"
+                        self?.status = "网络发现受限：\(error.localizedDescription)"
                     }
                 }
             }
@@ -146,14 +146,14 @@ final class LANManager: ObservableObject {
     func scanPorts(host: String) {
         let target = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !target.isEmpty else {
-            portStatus = "Entre l'adresse IP ou le nom d'un appareil de ton réseau."
+            portStatus = "输入你网络中某台设备的 IP 地址或主机名。"
             return
         }
         guard !isPortScanning else { return }
 
         isPortScanning = true
         portResults.removeAll()
-        portStatus = "Test des ports courants sur \(target)…"
+        portStatus = "正在测试 \(target) 的常用端口…"
 
         Task {
             for (port, service) in Self.commonPorts {
@@ -165,7 +165,7 @@ final class LANManager: ObservableObject {
             await MainActor.run {
                 self.isPortScanning = false
                 let openCount = self.portResults.filter { $0.isOpen }.count
-                self.portStatus = "Terminé : \(openCount) port(s) ouvert(s) sur \(target)."
+                self.portStatus = "完成：\(target) 上开放了 \(openCount) 个端口。"
             }
         }
     }
@@ -210,14 +210,14 @@ struct LANToolsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             backButton(onBack)
-            toolTitle("RÉSEAU LOCAL (LAN)")
+            toolTitle("局域网（LAN）")
 
             if let ip = manager.localIP {
-                Text("Adresse IP de cet iPhone : \(ip)")
+                Text("本机 iPhone 的 IP 地址：\(ip)")
                     .font(.caption.monospaced())
                     .foregroundStyle(.cyan)
             } else {
-                Text("Adresse IP locale introuvable — vérifie que le Wi-Fi est connecté.")
+                Text("找不到本机 IP 地址，请确认已连接 Wi-Fi。")
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
@@ -234,7 +234,7 @@ struct LANToolsView: View {
                 }
             } label: {
                 Label(
-                    manager.isBrowsing ? "Arrêter la découverte" : "Découvrir les appareils du réseau",
+                    manager.isBrowsing ? "停止发现" : "发现网络中的设备",
                     systemImage: manager.isBrowsing ? "stop.fill" : "wifi.router"
                 )
                 .frame(maxWidth: .infinity)
@@ -263,13 +263,13 @@ struct LANToolsView: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("TEST DE PORTS (TON APPAREIL)")
+                Text("端口测试（本机）")
                     .font(.caption.bold())
                     .foregroundStyle(.cyan)
-                Text("Vérifie les services ouverts sur un appareil de ton propre réseau, par exemple ta TV ou ton imprimante.")
+                Text("检查你自己网络中某台设备（例如电视或打印机）开放的服务。")
                     .font(.caption)
                     .foregroundStyle(.gray)
-                TextField("Exemple : 192.168.1.25", text: $host)
+                TextField("示例：192.168.1.25", text: $host)
                     .keyboardType(.numbersAndPunctuation)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -281,7 +281,7 @@ struct LANToolsView: View {
                     manager.scanPorts(host: host)
                 } label: {
                     Label(
-                        manager.isPortScanning ? "Test en cours…" : "Tester les ports courants",
+                        manager.isPortScanning ? "测试中…" : "测试常用端口",
                         systemImage: "network"
                     )
                     .frame(maxWidth: .infinity)
@@ -300,11 +300,11 @@ struct LANToolsView: View {
                 ForEach(manager.portResults.filter { $0.isOpen }) { result in
                     HStack {
                         Circle().fill(.green).frame(width: 8, height: 8)
-                        Text("Port \(result.port) — \(result.service)")
+                        Text("端口 \(result.port) — \(result.service)")
                             .font(.caption)
                             .foregroundStyle(.white)
                         Spacer()
-                        Text("ouvert")
+                        Text("开放")
                             .font(.caption.bold())
                             .foregroundStyle(.green)
                     }
@@ -327,7 +327,7 @@ func backButton(_ onBack: @escaping () -> Void) -> some View {
         Button {
             onBack()
         } label: {
-            Label("Retour", systemImage: "chevron.left")
+            Label("返回", systemImage: "chevron.left")
         }
         .foregroundStyle(.cyan)
         Spacer()

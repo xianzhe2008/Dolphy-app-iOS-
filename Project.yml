@@ -19,14 +19,19 @@ targets:
       - ChatCastTools.swift
       - IRCardTools.swift
       - DeviceTools.swift
+      - EnhancedCatalog.swift
+      - WordlistTools.swift
+      - LanguageAttributionView.swift
+      - path: Resources
 
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.roby.dolphy
-        MARKETING_VERSION: "5.0"
-        CURRENT_PROJECT_VERSION: "50"
+        MARKETING_VERSION: "6.0"
+        CURRENT_PROJECT_VERSION: "60"
         INFOPLIST_FILE: Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: Dolphy.entitlements
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
+        DEVELOPMENT_LANGUAGE: zh-Hans

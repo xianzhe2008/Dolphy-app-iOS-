@@ -14,14 +14,15 @@ struct DolphyApp: App {
 }
 
 struct DolphyHome: View {
-    @State private var selected = "Accueil"
+    @State private var selected = "首页"
     @State private var torch = false
     @State private var showInfo = false
+    @State private var showLanguage = false
 
     @AppStorage("dolphy.tv.ip") private var tvIP = ""
     @AppStorage("dolphy.tv.token") private var tvToken = ""
     @AppStorage("dolphy.accent") private var accentName = "cyan"
-    @State private var tvStatus = "Non connecté"
+    @State private var tvStatus = "未连接"
     @State private var tvSocket: URLSessionWebSocketTask?
 
     var blue: Color {
@@ -45,30 +46,34 @@ struct DolphyHome: View {
 
                     ScrollView {
                         VStack(spacing: 14) {
-                            if selected == "Accueil" {
+                            if selected == "首页" {
                                 homeScreen
-                            } else if selected == "Outils" {
+                            } else if selected == "工具" {
                                 toolsScreen
                             } else if selected == "BLE" {
-                                BLEScannerView { selected = "Outils" }
+                                BLEScannerView { selected = "工具" }
                             } else if selected == "NFC" {
-                                NFCToolsView { selected = "Outils" }
-                            } else if selected == "QR" {
-                                QRToolsView { selected = "Outils" }
-                            } else if selected == "LAN" {
-                                LANToolsView { selected = "Outils" }
-                            } else if selected == "Chat" {
-                                NearbyChatView { selected = "Outils" }
-                            } else if selected == "Cast" {
-                                CastToolsView { selected = "Outils" }
+                                NFCToolsView { selected = "工具" }
+                            } else if selected == "二维码" {
+                                QRToolsView { selected = "工具" }
+                            } else if selected == "局域网" {
+                                LANToolsView { selected = "工具" }
+                            } else if selected == "聊天" {
+                                NearbyChatView { selected = "工具" }
+                            } else if selected == "投屏" {
+                                CastToolsView { selected = "工具" }
                             } else if selected == "IR" {
-                                IRToolsView { selected = "Outils" }
-                            } else if selected == "Cartes" {
-                                CardDatabaseView { selected = "Outils" }
-                            } else if selected == "Appareil" {
-                                DeviceToolsView { selected = "Outils" }
-                            } else if selected == "Modules" {
-                                ModulesCatalogView { selected = "Outils" }
+                                IRToolsView { selected = "工具" }
+                            } else if selected == "卡片" {
+                                CardDatabaseView { selected = "工具" }
+                            } else if selected == "设备" {
+                                DeviceToolsView { selected = "工具" }
+                            } else if selected == "词表" {
+                                WordlistToolsView { selected = "工具" }
+                            } else if selected == "语言" {
+                                LanguageAttributionView { selected = "工具" }
+                            } else if selected == "模块" {
+                                ModulesCatalogView { selected = "工具" }
                             } else if selected == "TV" {
                                 tvScreen
                             } else {
@@ -90,6 +95,9 @@ struct DolphyHome: View {
             .sheet(isPresented: $showInfo) {
                 infoScreen
             }
+            .sheet(isPresented: $showLanguage) {
+                LanguageAttributionSheet()
+            }
         }
     }
 
@@ -104,7 +112,7 @@ struct DolphyHome: View {
                     .font(.title.bold())
                     .tracking(3)
 
-                Text("POCKET TOOL V5.0")
+                Text("随身工具箱 V6.0")
                     .font(.caption2)
                     .foregroundStyle(.gray)
             }
@@ -121,55 +129,65 @@ struct DolphyHome: View {
 
     var homeScreen: some View {
         Group {
-            section("TABLEAU DE BORD")
+            section("仪表盘")
 
-            card("Lampe torche", torch ? "Activée" : "Contrôle du flash",
+            card("手电筒", torch ? "已开启" : "闪光灯控制",
                  "flashlight.on.fill") {
                 toggleTorch()
             }
 
-            card("Vibration", "Tester le moteur haptique",
+            card("振动", "测试触感引擎",
                  "iphone.radiowaves.left.and.right") {
                 UINotificationFeedbackGenerator()
                     .notificationOccurred(.success)
             }
 
-            card("Scanner BLE", "Appareils Bluetooth proches",
+            card("BLE 扫描", "附近的蓝牙设备",
                  "antenna.radiowaves.left.and.right") {
                 selected = "BLE"
             }
 
-            card("NFC", "Lire et écrire des tags",
+            card("NFC", "读写标签",
                  "wave.3.right") {
                 selected = "NFC"
             }
 
-            card("QR codes", "Générer et scanner",
+            card("二维码", "生成与扫描",
                  "qrcode") {
-                selected = "QR"
+                selected = "二维码"
             }
 
-            card("Réseau local", "Découvrir les appareils du Wi-Fi",
+            card("局域网", "发现 Wi-Fi 中的设备",
                  "wifi.router") {
-                selected = "LAN"
+                selected = "局域网"
             }
 
-            card("Dolphy Chat", "Discuter à proximité sans internet",
+            card("Dolphy 聊天", "无需联网，附近聊天",
                  "bubble.left.and.bubble.right.fill") {
-                selected = "Chat"
+                selected = "聊天"
             }
 
-            card("Cast et serveur local", "AirPlay et page locale",
+            card("投屏与本地服务器", "AirPlay 与本地页面",
                  "airplayvideo") {
-                selected = "Cast"
+                selected = "投屏"
             }
 
-            card("Télécommande TV", "Contrôler ta Samsung",
+            card("电视遥控", "遥控你的三星电视",
                  "tv.fill") {
                 selected = "TV"
             }
 
-            card("Informations", "À propos de Dolphy",
+            card("NFC 卡片数据库", "90 种卡片家族与 iPhone 可读性",
+                 "creditcard.fill") {
+                selected = "卡片"
+            }
+
+            card("词表工具", "离线导入、掩码生成与导出密码词表",
+                 "text.book.closed.fill") {
+                selected = "词表"
+            }
+
+            card("信息", "关于 Dolphy、语言与开源致谢",
                  "info.circle.fill") {
                 showInfo = true
             }
@@ -178,70 +196,80 @@ struct DolphyHome: View {
 
     var toolsScreen: some View {
         Group {
-            section("MES OUTILS")
+            section("我的工具")
 
-            card("Scanner BLE", "RSSI, services et GATT",
+            card("BLE 扫描", "RSSI、服务与 GATT",
                  "antenna.radiowaves.left.and.right") {
                 selected = "BLE"
             }
 
-            card("Outils NFC", "Lecture, écriture et historique",
+            card("NFC 工具", "读取、写入与历史记录",
                  "wave.3.right") {
                 selected = "NFC"
             }
 
-            card("Outils QR", "Texte, URL, Wi-Fi et scan caméra",
+            card("二维码工具", "文本、URL、Wi-Fi 与相机扫描",
                  "qrcode") {
-                selected = "QR"
+                selected = "二维码"
             }
 
-            card("Réseau local (LAN)", "Appareils, services et ports",
+            card("局域网（LAN）", "设备、服务与端口",
                  "wifi.router") {
-                selected = "LAN"
+                selected = "局域网"
             }
 
-            card("Dolphy Chat", "Chat à proximité sans internet",
+            card("Dolphy 聊天", "无需联网的附近聊天",
                  "bubble.left.and.bubble.right.fill") {
-                selected = "Chat"
+                selected = "聊天"
             }
 
-            card("Cast et serveur local", "AirPlay, page locale et QR",
+            card("投屏与本地服务器", "AirPlay、本地页面与二维码",
                  "airplayvideo") {
-                selected = "Cast"
+                selected = "投屏"
             }
 
-            card("Catalogue infrarouge", "Codes IR, favoris et import .ir",
+            card("红外目录", "红外码、收藏与 .ir 导入",
                  "sensor.tag.radiowaves.forward") {
                 selected = "IR"
             }
 
-            card("Base de cartes NFC", "Familles de cartes et limites iOS",
+            card("NFC 卡片数据库", "90 种卡片家族与 iPhone 可读性",
                  "creditcard.fill") {
-                selected = "Cartes"
+                selected = "卡片"
             }
 
-            card("Appareil et utilitaires", "Batterie, boussole, son, hash…",
+            card("词表 / 字典工具", "内置词表、导入 TXT、掩码生成与导出",
+                 "text.book.closed.fill") {
+                selected = "词表"
+            }
+
+            card("语言与开源致谢", "语言支持、Enhanced 来源与 GPL-3.0",
+                 "globe") {
+                selected = "语言"
+            }
+
+            card("设备与实用工具", "电池、指南针、声音、哈希…",
                  "iphone.gen3") {
-                selected = "Appareil"
+                selected = "设备"
             }
 
-            card("Tous les modules Dolphy", "Android comparé à iPhone",
+            card("Dolphy 全部模块", "Android 与 iPhone 对比",
                  "square.grid.2x2.fill") {
-                selected = "Modules"
+                selected = "模块"
             }
 
-            card("Lampe torche", torch ? "Activée" : "Désactivée",
+            card("手电筒", torch ? "已开启" : "已关闭",
                  "flashlight.on.fill") {
                 toggleTorch()
             }
 
-            card("Test vibration", "Retour haptique",
+            card("测试振动", "触感反馈",
                  "iphone.gen3.radiowaves.left.and.right") {
                 UIImpactFeedbackGenerator(style: .heavy)
                     .impactOccurred()
             }
 
-            card("Télécommande Samsung", "Ouvrir la télécommande",
+            card("三星电视遥控", "打开遥控器",
                  "tv.fill") {
                 selected = "TV"
             }
@@ -250,22 +278,22 @@ struct DolphyHome: View {
 
     var tvScreen: some View {
         Group {
-            section("SAMSUNG TV")
+            section("SAMSUNG 电视")
 
             VStack(spacing: 15) {
                 Image(systemName: "tv.fill")
                     .font(.system(size: 55))
                     .foregroundStyle(.cyan)
 
-                Text("DOLPHY TV REMOTE")
+                Text("DOLPHY 电视遥控")
                     .font(.title2.bold())
                     .foregroundStyle(.white)
 
-                Text("Entre l'adresse IP de ta télévision.")
+                Text("输入电视的 IP 地址。")
                     .font(.caption)
                     .foregroundStyle(.gray)
 
-                TextField("Exemple : 192.168.1.25", text: $tvIP)
+                TextField("示例：192.168.1.25", text: $tvIP)
                     .keyboardType(.numbersAndPunctuation)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -276,7 +304,7 @@ struct DolphyHome: View {
                 Button {
                     connectTV()
                 } label: {
-                    Label("Connecter la TV", systemImage: "wifi")
+                    Label("连接电视", systemImage: "wifi")
                         .frame(maxWidth: .infinity)
                         .padding()
                         .background(.cyan)
@@ -291,7 +319,7 @@ struct DolphyHome: View {
                 Divider()
                     .overlay(.white.opacity(0.2))
 
-                Text("TÉLÉCOMMANDE")
+                Text("遥控器")
                     .font(.caption.bold())
                     .tracking(2)
                     .foregroundStyle(.cyan)
@@ -299,7 +327,7 @@ struct DolphyHome: View {
                 Button {
                     sendTVKey("KEY_POWER")
                 } label: {
-                    Label("Marche / veille", systemImage: "power")
+                    Label("电源", systemImage: "power")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding()
@@ -314,7 +342,7 @@ struct DolphyHome: View {
                     remoteButton("KEY_VOLUP", "plus")
                 }
 
-                remoteButton("KEY_HOME", "house.fill", title: "Accueil TV")
+                remoteButton("KEY_HOME", "house.fill", title: "电视主页")
 
                 VStack(spacing: 8) {
                     remoteButton("KEY_UP", "chevron.up")
@@ -323,7 +351,7 @@ struct DolphyHome: View {
                         remoteButton("KEY_LEFT", "chevron.left")
 
                         remoteButton("KEY_ENTER", "checkmark",
-                                     title: "OK")
+                                     title: "好")
 
                         remoteButton("KEY_RIGHT", "chevron.right")
                     }
@@ -332,29 +360,29 @@ struct DolphyHome: View {
                 }
 
                 remoteButton("KEY_RETURN", "arrow.uturn.backward",
-                             title: "Retour")
+                             title: "返回")
 
                 HStack {
-                    remoteButton("KEY_CHDOWN", "chevron.down.2", title: "Chaîne -")
-                    remoteButton("KEY_CHUP", "chevron.up.2", title: "Chaîne +")
+                    remoteButton("KEY_CHDOWN", "chevron.down.2", title: "频道 −")
+                    remoteButton("KEY_CHUP", "chevron.up.2", title: "频道 +")
                 }
 
                 HStack {
-                    remoteButton("KEY_SOURCE", "rectangle.on.rectangle", title: "Source")
-                    remoteButton("KEY_MENU", "list.bullet", title: "Menu")
-                    remoteButton("KEY_GUIDE", "calendar", title: "Guide")
+                    remoteButton("KEY_SOURCE", "rectangle.on.rectangle", title: "信号源")
+                    remoteButton("KEY_MENU", "list.bullet", title: "菜单")
+                    remoteButton("KEY_GUIDE", "calendar", title: "节目指南")
                 }
 
                 HStack {
-                    remoteButton("KEY_PLAY", "play.fill", title: "Lecture")
-                    remoteButton("KEY_PAUSE", "pause.fill", title: "Pause")
-                    remoteButton("KEY_STOP", "stop.fill", title: "Stop")
+                    remoteButton("KEY_PLAY", "play.fill", title: "播放")
+                    remoteButton("KEY_PAUSE", "pause.fill", title: "暂停")
+                    remoteButton("KEY_STOP", "stop.fill", title: "停止")
                 }
 
                 Button {
                     disconnectTV()
                 } label: {
-                    Label("Déconnecter la TV", systemImage: "wifi.slash")
+                    Label("断开电视", systemImage: "wifi.slash")
                         .font(.caption.bold())
                         .foregroundStyle(.red)
                 }
@@ -367,38 +395,48 @@ struct DolphyHome: View {
 
     var settingsScreen: some View {
         Group {
-            section("PARAMÈTRES")
+            section("设置")
 
-            Text("Dolphy V5.0")
+            Text("Dolphy V6.0")
                 .foregroundStyle(.white)
 
-            Text("Projet créé par Roby 🐬")
+            Text("项目作者：Roby 🐬")
                 .foregroundStyle(.gray)
 
-            Text("V5 plein écran : BLE, NFC, QR, LAN, chat, cast, IR, cartes, appareil et télécommande Samsung TV.")
+            Text("自适应全屏：BLE、NFC、二维码、局域网、聊天、投屏、红外、卡片数据库、词表工具、设备工具与三星电视遥控。本版为简体中文界面，并内置来自 Dolphy Enhanced 3.9 的卡片库与词表工具。")
                 .font(.caption)
                 .foregroundStyle(.gray)
                 .multilineTextAlignment(.center)
 
-            Text("COULEUR D'ACCENT")
+            Text("强调色")
                 .font(.caption.bold())
                 .foregroundStyle(blue)
 
-            Picker("Couleur", selection: $accentName) {
-                Text("Cyan").tag("cyan")
-                Text("Violet").tag("violet")
-                Text("Vert").tag("vert")
-                Text("Orange").tag("orange")
-                Text("Rose").tag("rose")
+            Picker("颜色", selection: $accentName) {
+                Text("青色").tag("cyan")
+                Text("紫色").tag("violet")
+                Text("绿色").tag("vert")
+                Text("橙色").tag("orange")
+                Text("玫红").tag("rose")
             }
             .pickerStyle(.segmented)
 
-            card("Tous les modules Dolphy", "Ce qui existe sur Android et sur iPhone",
-                 "square.grid.2x2.fill") {
-                selected = "Modules"
+            card("词表 / 字典工具", "内置词表、导入 TXT、掩码生成与导出",
+                 "text.book.closed.fill") {
+                selected = "词表"
             }
 
-            Button("Informations") {
+            card("语言与开源致谢", "语言支持、Enhanced 来源与 GPL-3.0",
+                 "globe") {
+                selected = "语言"
+            }
+
+            card("Dolphy 全部模块", "Android 与 iPhone 功能对照",
+                 "square.grid.2x2.fill") {
+                selected = "模块"
+            }
+
+            Button("信息") {
                 showInfo = true
             }
             .buttonStyle(.borderedProminent)
@@ -407,10 +445,10 @@ struct DolphyHome: View {
 
     var bottomBar: some View {
         HStack {
-            tab("Accueil", "house.fill")
-            tab("Outils", "wrench.and.screwdriver.fill")
+            tab("首页", "house.fill")
+            tab("工具", "wrench.and.screwdriver.fill")
             tab("TV", "tv.fill")
-            tab("Réglages", "gearshape.fill")
+            tab("设置", "gearshape.fill")
         }
         .padding(.vertical, 12)
         .background(.white.opacity(0.06))
@@ -422,19 +460,33 @@ struct DolphyHome: View {
                 .font(.system(size: 60))
                 .foregroundStyle(.cyan)
 
-            Text("DOLPHY V5.0")
+            Text("DOLPHY V6.0")
                 .font(.largeTitle.bold())
 
-            Text("Créé par Roby 🐬")
+            Text("作者：Roby 🐬")
             Text("Pocket Tool iOS")
+            Text("本版基于 Dolphy Enhanced 3.9（GPL-3.0）补充了中文界面、卡片数据库与词表工具。")
+                .font(.caption)
+                .foregroundStyle(.gray)
+                .multilineTextAlignment(.center)
 
-            Button("Fermer") {
-                showInfo = false
+            HStack(spacing: 12) {
+                Button("语言与开源致谢") {
+                    showInfo = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        showLanguage = true
+                    }
+                }
+                .buttonStyle(.bordered)
+
+                Button("关闭") {
+                    showInfo = false
+                }
+                .buttonStyle(.borderedProminent)
             }
-            .buttonStyle(.borderedProminent)
         }
         .padding()
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .preferredColorScheme(.dark)
     }
 
@@ -535,7 +587,7 @@ struct DolphyHome: View {
 
             torch.toggle()
         } catch {
-            print("Erreur lampe : \(error)")
+            print("手电筒出错：\(error)")
         }
     }
 
@@ -543,7 +595,7 @@ struct DolphyHome: View {
         let address = tvIP.trimmingCharacters(in: .whitespaces)
 
         guard !address.isEmpty else {
-            tvStatus = "Entre l'adresse IP de ta TV."
+            tvStatus = "输入电视的 IP 地址。"
             return
         }
         tvIP = address
@@ -564,7 +616,7 @@ struct DolphyHome: View {
         components.queryItems = queryItems
 
         guard let url = components.url else {
-            tvStatus = "Adresse IP invalide."
+            tvStatus = "IP 地址无效。"
             return
         }
 
@@ -574,14 +626,14 @@ struct DolphyHome: View {
         tvSocket = task
         task.resume()
 
-        tvStatus = "Connexion demandée. Accepte sur la TV si elle le demande."
+        tvStatus = "已请求连接。如果电视上弹出提示，请选择接受。"
         receiveTVLoop(task)
     }
 
     func disconnectTV() {
         tvSocket?.cancel(with: .goingAway, reason: nil)
         tvSocket = nil
-        tvStatus = "TV déconnectée."
+        tvStatus = "电视已断开。"
     }
 
     /// Écoute les réponses de la TV pour confirmer la connexion et
@@ -601,11 +653,11 @@ struct DolphyHome: View {
                                !token.isEmpty {
                                 tvToken = token
                             }
-                            tvStatus = "TV connectée ✅ Tu peux utiliser la télécommande."
+                            tvStatus = "电视已连接 ✅ 现在可以使用遥控器了。"
                         } else if event == "ms.channel.unauthorized" {
-                            tvStatus = "La TV a refusé la connexion. Accepte Dolphy sur l'écran de la TV puis réessaie."
+                            tvStatus = "电视拒绝了连接。请在电视屏幕上接受 Dolphy 后重试。"
                         } else if event == "ms.error" {
-                            tvStatus = "La TV a renvoyé une erreur. Vérifie l'adresse IP et réessaie."
+                            tvStatus = "电视返回错误，请检查 IP 地址后重试。"
                         }
                     }
                 }
@@ -616,7 +668,7 @@ struct DolphyHome: View {
             case .failure(let error):
                 DispatchQueue.main.async {
                     if tvSocket === task {
-                        tvStatus = "Connexion TV interrompue : \(error.localizedDescription)"
+                        tvStatus = "电视连接中断：\(error.localizedDescription)"
                         tvSocket = nil
                     }
                 }
@@ -626,7 +678,7 @@ struct DolphyHome: View {
 
     func sendTVKey(_ key: String) {
         guard let socket = tvSocket else {
-            tvStatus = "Connecte d'abord ta TV."
+            tvStatus = "请先连接电视。"
             return
         }
 
@@ -635,7 +687,7 @@ struct DolphyHome: View {
             "params": [
                 "Cmd": "Click",
                 "DataOfCmd": key,
-                "Option": "false",
+                "选项": "false",
                 "TypeOfRemote": "SendRemoteKey"
             ]
         ]
@@ -644,7 +696,7 @@ struct DolphyHome: View {
             let data = try JSONSerialization.data(withJSONObject: message)
 
             guard let json = String(data: data, encoding: .utf8) else {
-                tvStatus = "Erreur de préparation."
+                tvStatus = "初始化出错。"
                 return
             }
 
@@ -652,16 +704,16 @@ struct DolphyHome: View {
                 do {
                     try await socket.send(.string(json))
                     await MainActor.run {
-                        tvStatus = "Commande envoyée : \(key)"
+                        tvStatus = "已发送按键：\(key)"
                     }
                 } catch {
                     await MainActor.run {
-                        tvStatus = "Erreur d'envoi. Vérifie la connexion."
+                        tvStatus = "发送出错，请检查连接。"
                     }
                 }
             }
         } catch {
-            tvStatus = "Erreur de commande."
+            tvStatus = "指令出错。"
         }
     }
 }

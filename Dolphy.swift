@@ -12,18 +12,18 @@ struct DolphyView: View {
                 Text("Dolphy")
                     .font(.largeTitle.bold())
 
-                Text("Bienvenue dans Dolphy !")
+                Text("欢迎使用 Dolphy！")
                     .font(.title3)
                     .foregroundStyle(.secondary)
 
                 Spacer()
 
-                Text("Version 5.0")
+                Text("版本 6.0")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             .padding()
-            .navigationTitle("Accueil")
+            .navigationTitle("首页")
         }
     }
 }

@@ -17,7 +17,7 @@ struct ChatMessage: Identifiable {
 final class NearbyChatManager: NSObject, ObservableObject, MCSessionDelegate, MCNearbyServiceAdvertiserDelegate, MCNearbyServiceBrowserDelegate {
     @Published var messages: [ChatMessage] = []
     @Published var peers: [String] = []
-    @Published var status = "Chat arrêté."
+    @Published var status = "聊天已停止。"
     @Published var isRunning = false
 
     private let serviceType = "dolphy-chat"
@@ -43,7 +43,7 @@ final class NearbyChatManager: NSObject, ObservableObject, MCSessionDelegate, MC
         browser.startBrowsingForPeers()
 
         isRunning = true
-        status = "Visible sous le nom « \(displayName) ». Recherche d'autres Dolphy à proximité…"
+        status = "以「\(displayName)」的名称出现，正在搜索附近的其他 Dolphy…"
     }
 
     func stop() {
@@ -55,7 +55,7 @@ final class NearbyChatManager: NSObject, ObservableObject, MCSessionDelegate, MC
         session = nil
         peers.removeAll()
         isRunning = false
-        status = "Chat arrêté."
+        status = "聊天已停止。"
     }
 
     func send(_ text: String) {
@@ -63,14 +63,14 @@ final class NearbyChatManager: NSObject, ObservableObject, MCSessionDelegate, MC
         guard !trimmed.isEmpty else { return }
         messages.append(ChatMessage(sender: displayName, text: trimmed, isMine: true))
         guard let session, !session.connectedPeers.isEmpty else {
-            status = "Message gardé localement : aucun appareil connecté pour le moment."
+            status = "消息暂存本机：当前没有已连接的设备。"
             return
         }
         do {
             try session.send(Data(trimmed.utf8), toPeers: session.connectedPeers, with: .reliable)
-            status = "Message envoyé à \(session.connectedPeers.count) appareil(s)."
+            status = "消息已发送给 \(session.connectedPeers.count) 台设备。"
         } catch {
-            status = "Envoi impossible : \(error.localizedDescription)"
+            status = "发送失败：\(error.localizedDescription)"
         }
     }
 
@@ -81,11 +81,11 @@ final class NearbyChatManager: NSObject, ObservableObject, MCSessionDelegate, MC
             self.peers = session.connectedPeers.map { $0.displayName }
             switch state {
             case .connected:
-                self.status = "Connecté à \(peerID.displayName) ✅"
+                self.status = "已连接到 \(peerID.displayName) ✅"
             case .connecting:
-                self.status = "Connexion à \(peerID.displayName)…"
+                self.status = "正在连接 \(peerID.displayName)…"
             case .notConnected:
-                self.status = "\(peerID.displayName) s'est déconnecté."
+                self.status = "\(peerID.displayName) 已断开连接。"
             @unknown default:
                 break
             }
@@ -93,7 +93,7 @@ final class NearbyChatManager: NSObject, ObservableObject, MCSessionDelegate, MC
     }
 
     func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
-        let text = String(data: data, encoding: .utf8) ?? "(message illisible)"
+        let text = String(data: data, encoding: .utf8) ?? "（无法读取的消息）"
         DispatchQueue.main.async {
             self.messages.append(ChatMessage(sender: peerID.displayName, text: text, isMine: false))
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -118,7 +118,7 @@ final class NearbyChatManager: NSObject, ObservableObject, MCSessionDelegate, MC
 
     func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID, withDiscoveryInfo info: [String: String]?) {
         DispatchQueue.main.async {
-            self.status = "Dolphy trouvé à proximité : \(peerID.displayName). Connexion…"
+            self.status = "发现附近的 Dolphy：\(peerID.displayName)，正在连接…"
         }
         browser.invitePeer(peerID, to: session, withContext: nil, timeout: 15)
     }
@@ -135,13 +135,13 @@ struct NearbyChatView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             backButton(onBack)
-            toolTitle("DOLPHY CHAT À PROXIMITÉ")
+            toolTitle("附近聊天")
 
-            Text("Discute avec un autre iPhone qui a Dolphy ouvert, sans internet ni compte. Les deux téléphones doivent être proches, avec Wi-Fi et Bluetooth activés.")
+            Text("与另一台打开 Dolphy 的 iPhone 聊天，无需联网或账号。两台手机需要靠近彼此，并开启 Wi-Fi 和蓝牙。")
                 .font(.caption)
                 .foregroundStyle(.gray)
 
-            TextField("Ton nom dans le chat", text: $name)
+            TextField("聊天中的昵称", text: $name)
                 .textInputAutocapitalization(.words)
                 .padding()
                 .background(.white.opacity(0.08))
@@ -157,7 +157,7 @@ struct NearbyChatView: View {
                 }
             } label: {
                 Label(
-                    manager.isRunning ? "Arrêter le chat" : "Démarrer le chat à proximité",
+                    manager.isRunning ? "停止聊天" : "开始附近聊天",
                     systemImage: manager.isRunning ? "stop.fill" : "bubble.left.and.bubble.right.fill"
                 )
                 .frame(maxWidth: .infinity)
@@ -172,7 +172,7 @@ struct NearbyChatView: View {
                 .foregroundStyle(.gray)
 
             if !manager.peers.isEmpty {
-                Text("Connecté avec : \(manager.peers.joined(separator: ", "))")
+                Text("已连接：\(manager.peers.joined(separator: ", "))")
                     .font(.caption.bold())
                     .foregroundStyle(.green)
             }
@@ -193,7 +193,7 @@ struct NearbyChatView: View {
             }
 
             HStack(spacing: 10) {
-                TextField("Message…", text: $draft)
+                TextField("消息…", text: $draft)
                     .padding()
                     .background(.white.opacity(0.08))
                     .foregroundStyle(.white)
@@ -232,8 +232,8 @@ struct AirPlayRoutePicker: UIViewRepresentable {
 
 final class LocalPageServer: ObservableObject {
     @Published var isRunning = false
-    @Published var status = "Serveur arrêté."
-    @Published var pageText = "Salut depuis Dolphy 🐬"
+    @Published var status = "服务器已停止。"
+    @Published var pageText = "来自 Dolphy 的问候 🐬"
 
     private var listener: NWListener?
     let port: UInt16 = 8080
@@ -252,10 +252,10 @@ final class LocalPageServer: ObservableObject {
                     switch state {
                     case .ready:
                         self?.isRunning = true
-                        self?.status = "Serveur local actif sur le port \(self?.port ?? 8080)."
+                        self?.status = "本地服务器已启动，端口 \(self?.port ?? 8080)。"
                     case .failed(let error):
                         self?.isRunning = false
-                        self?.status = "Serveur impossible : \(error.localizedDescription)"
+                        self?.status = "服务器启动失败：\(error.localizedDescription)"
                     case .cancelled:
                         self?.isRunning = false
                     default:
@@ -266,7 +266,7 @@ final class LocalPageServer: ObservableObject {
             listener = newListener
             newListener.start(queue: .global(qos: .userInitiated))
         } catch {
-            status = "Serveur impossible : \(error.localizedDescription)"
+            status = "服务器启动失败：\(error.localizedDescription)"
         }
     }
 
@@ -274,7 +274,7 @@ final class LocalPageServer: ObservableObject {
         listener?.cancel()
         listener = nil
         isRunning = false
-        status = "Serveur arrêté."
+        status = "服务器已停止。"
     }
 
     private func handle(_ connection: NWConnection) {
@@ -287,12 +287,12 @@ final class LocalPageServer: ObservableObject {
                 .replacingOccurrences(of: ">", with: "&gt;")
             let html = """
             <!DOCTYPE html>
-            <html lang="fr"><head><meta charset="utf-8">
+            <html lang="zh-Hans"><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>Dolphy</title></head>
             <body style="font-family:-apple-system,sans-serif;background:#06101f;color:#fff;text-align:center;padding:40px">
             <h1>🐬 Dolphy</h1><p style="font-size:22px">\(escaped)</p>
-            <p style="color:#8ab">Page servie depuis l'iPhone de Roby, sur le réseau local.</p>
+            <p style="color:#8ab">此页面由 Roby 的 iPhone 在局域网中提供。</p>
             </body></html>
             """
             let response = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nConnection: close\r\n\r\n" + html
@@ -311,19 +311,19 @@ struct CastToolsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             backButton(onBack)
-            toolTitle("CAST, AIRPLAY ET SERVEUR LOCAL")
+            toolTitle("投屏、AIRPLAY 与本地服务器")
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("AIRPLAY")
                     .font(.caption.bold())
                     .foregroundStyle(.cyan)
-                Text("Choisis une TV ou une enceinte AirPlay pour y envoyer le son et la vidéo des apps compatibles.")
+                Text("选择一台电视或 AirPlay 音箱，把兼容 App 的声音和视频投送到它上面。")
                     .font(.caption)
                     .foregroundStyle(.gray)
                 HStack {
                     AirPlayRoutePicker()
                         .frame(width: 52, height: 52)
-                    Text("Touche l'icône AirPlay pour choisir l'appareil.")
+                    Text("点按 AirPlay 图标选择设备。")
                         .font(.caption)
                         .foregroundStyle(.white)
                     Spacer()
@@ -334,13 +334,13 @@ struct CastToolsView: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("PAGE LOCALE (NAVIGATEUR / TV)")
+                Text("本地页面（浏览器 / 电视）")
                     .font(.caption.bold())
                     .foregroundStyle(.cyan)
-                Text("Dolphy sert une petite page web depuis ton iPhone. Ouvre l'adresse ci-dessous dans le navigateur d'un autre appareil du même Wi-Fi, par exemple ta TV.")
+                Text("Dolphy 会从你的 iPhone 提供一个小网页。请在同一 Wi-Fi 下的其他设备（例如电视）的浏览器里打开下面的地址。")
                     .font(.caption)
                     .foregroundStyle(.gray)
-                TextField("Texte affiché sur la page", text: $server.pageText)
+                TextField("页面上显示的文本", text: $server.pageText)
                     .padding()
                     .background(.white.opacity(0.08))
                     .foregroundStyle(.white)
@@ -353,7 +353,7 @@ struct CastToolsView: View {
                     }
                 } label: {
                     Label(
-                        server.isRunning ? "Arrêter le serveur" : "Démarrer le serveur local",
+                        server.isRunning ? "停止服务器" : "启动本地服务器",
                         systemImage: server.isRunning ? "stop.fill" : "play.fill"
                     )
                     .frame(maxWidth: .infinity)
@@ -376,7 +376,7 @@ struct CastToolsView: View {
                         Button {
                             UIPasteboard.general.string = url
                         } label: {
-                            Label("Copier", systemImage: "doc.on.doc")
+                            Label("复制", systemImage: "doc.on.doc")
                                 .font(.caption.bold())
                         }
                         .foregroundStyle(.cyan)
@@ -398,7 +398,7 @@ struct CastToolsView: View {
             .background(.white.opacity(0.06))
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
-            Text("Note : le cast vidéo DLNA/Chromecast complet d'Android demande des protocoles que iOS limite. Sur iPhone, AirPlay + page locale + télécommande TV sont les voies fiables.")
+            Text("说明：Android 版完整的 DLNA/Chromecast 视频投屏依赖 iOS 限制的协议。在 iPhone 上，AirPlay、本页服务器和电视遥控是可靠的方式。")
                 .font(.caption2)
                 .foregroundStyle(.gray)
         }

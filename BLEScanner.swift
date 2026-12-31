@@ -13,12 +13,12 @@ struct BLEDevice: Identifiable {
     var lastSeen: Date
 
     var signalLabel: String {
-        if rssi > 0 { return "Inconnu" }
+        if rssi > 0 { return "未知" }
         switch rssi {
-        case -55...0: return "Excellent"
-        case -70 ..< -55: return "Bon"
-        case -85 ..< -70: return "Moyen"
-        default: return "Faible"
+        case -55...0: return "极佳"
+        case -70 ..< -55: return "良好"
+        case -85 ..< -70: return "中等"
+        default: return "较弱"
         }
     }
 }
@@ -27,7 +27,7 @@ struct BLEDevice: Identifiable {
 
 final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     @Published var devices: [BLEDevice] = []
-    @Published var stateText = "Bluetooth : initialisation…"
+    @Published var stateText = "蓝牙：初始化中…"
     @Published var isScanning = false
     @Published var connectedName: String?
     @Published var discoveredServices: [String] = []
@@ -43,13 +43,13 @@ final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDeleg
 
     func startScan() {
         guard central.state == .poweredOn else {
-            stateText = "Active le Bluetooth pour scanner les appareils BLE."
+            stateText = "请先开启蓝牙，再扫描 BLE 设备。"
             return
         }
         devices.removeAll()
         peripherals.removeAll()
         isScanning = true
-        stateText = "Scan BLE en cours…"
+        stateText = "正在扫描 BLE…"
         central.scanForPeripherals(
             withServices: nil,
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
@@ -59,7 +59,7 @@ final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDeleg
     func stopScan() {
         central.stopScan()
         isScanning = false
-        stateText = "Scan arrêté — \(devices.count) appareil(s) trouvé(s)."
+        stateText = "扫描已停止，共发现 \(devices.count) 台设备。"
     }
 
     func connect(to device: BLEDevice) {
@@ -68,7 +68,7 @@ final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDeleg
         discoveredServices.removeAll()
         connectedPeripheral = peripheral
         peripheral.delegate = self
-        stateText = "Connexion à \(device.name)…"
+        stateText = "正在连接 \(device.name)…"
         central.connect(peripheral, options: nil)
     }
 
@@ -79,7 +79,7 @@ final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDeleg
         connectedPeripheral = nil
         connectedName = nil
         discoveredServices.removeAll()
-        stateText = "Déconnecté."
+        stateText = "已断开连接。"
     }
 
     // MARK: CBCentralManagerDelegate
@@ -87,18 +87,18 @@ final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDeleg
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
         case .poweredOn:
-            stateText = "Bluetooth prêt. Lance un scan."
+            stateText = "蓝牙已就绪，开始扫描吧。"
         case .poweredOff:
-            stateText = "Bluetooth désactivé sur l'iPhone."
+            stateText = "iPhone 上的蓝牙已关闭。"
             isScanning = false
         case .unauthorized:
-            stateText = "Autorisation Bluetooth refusée pour Dolphy."
+            stateText = "Dolphy 的蓝牙权限被拒绝。"
             isScanning = false
         case .unsupported:
-            stateText = "Bluetooth LE non supporté sur cet appareil."
+            stateText = "此设备不支持 Bluetooth LE。"
             isScanning = false
         default:
-            stateText = "Bluetooth : état inconnu ou en cours d'initialisation."
+            stateText = "蓝牙状态未知或正在初始化。"
         }
     }
 
@@ -111,7 +111,7 @@ final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDeleg
         peripherals[peripheral.identifier] = peripheral
 
         let advertisedName = advertisementData[CBAdvertisementDataLocalNameKey] as? String
-        let name = advertisedName ?? peripheral.name ?? "Appareil sans nom"
+        let name = advertisedName ?? peripheral.name ?? "未命名设备"
 
         let services = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID])?
             .map { $0.uuidString } ?? []
@@ -140,13 +140,13 @@ final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDeleg
         }
         devices.sort { $0.rssi > $1.rssi }
         if isScanning {
-            stateText = "Scan BLE en cours… \(devices.count) appareil(s)"
+            stateText = "正在扫描 BLE… 已发现 \(devices.count) 台设备"
         }
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        connectedName = peripheral.name ?? "Appareil BLE"
-        stateText = "Connecté à \(connectedName ?? "l'appareil"). Recherche des services…"
+        connectedName = peripheral.name ?? "BLE 设备"
+        stateText = "已连接到 \(connectedName ?? "该设备")，正在查找服务…"
         peripheral.discoverServices(nil)
     }
 
@@ -156,7 +156,7 @@ final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDeleg
         error: Error?
     ) {
         connectedName = nil
-        stateText = "Échec de connexion : \(error?.localizedDescription ?? "erreur inconnue")"
+        stateText = "连接失败：\(error?.localizedDescription ?? "未知错误")"
     }
 
     func centralManager(
@@ -168,22 +168,22 @@ final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDeleg
             connectedPeripheral = nil
             connectedName = nil
         }
-        stateText = "Appareil déconnecté."
+        stateText = "设备已断开连接。"
     }
 
     // MARK: CBPeripheralDelegate
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         if let error {
-            stateText = "Erreur services : \(error.localizedDescription)"
+            stateText = "服务浏览出错：\(error.localizedDescription)"
             return
         }
         guard let services = peripheral.services, !services.isEmpty else {
-            discoveredServices = ["Aucun service GATT exposé."]
+            discoveredServices = ["未暴露任何 GATT 服务。"]
             return
         }
         for service in services {
-            discoveredServices.append("Service \(service.uuid.uuidString)")
+            discoveredServices.append("服务 \(service.uuid.uuidString)")
             peripheral.discoverCharacteristics(nil, for: service)
         }
     }
@@ -196,11 +196,11 @@ final class BLEScannerManager: NSObject, ObservableObject, CBCentralManagerDeleg
         guard error == nil, let characteristics = service.characteristics else { return }
         for characteristic in characteristics {
             var properties: [String] = []
-            if characteristic.properties.contains(.read) { properties.append("lecture") }
-            if characteristic.properties.contains(.write) { properties.append("écriture") }
-            if characteristic.properties.contains(.writeWithoutResponse) { properties.append("écriture sans réponse") }
-            if characteristic.properties.contains(.notify) { properties.append("notifications") }
-            if characteristic.properties.contains(.indicate) { properties.append("indications") }
+            if characteristic.properties.contains(.read) { properties.append("读取") }
+            if characteristic.properties.contains(.write) { properties.append("写入") }
+            if characteristic.properties.contains(.writeWithoutResponse) { properties.append("无响应写入") }
+            if characteristic.properties.contains(.notify) { properties.append("通知") }
+            if characteristic.properties.contains(.indicate) { properties.append("指示") }
             let detail = properties.isEmpty ? "" : " (\(properties.joined(separator: ", ")))"
             discoveredServices.append("  ↳ \(characteristic.uuid.uuidString)\(detail)")
         }
@@ -220,13 +220,13 @@ struct BLEScannerView: View {
                     manager.stopScan()
                     onBack()
                 } label: {
-                    Label("Retour", systemImage: "chevron.left")
+                    Label("返回", systemImage: "chevron.left")
                 }
                 .foregroundStyle(.cyan)
                 Spacer()
             }
 
-            Text("SCANNER BLE")
+            Text("BLE 扫描")
                 .font(.caption.bold())
                 .tracking(2)
                 .foregroundStyle(.cyan)
@@ -243,7 +243,7 @@ struct BLEScannerView: View {
                 }
             } label: {
                 Label(
-                    manager.isScanning ? "Arrêter le scan" : "Scanner les appareils BLE",
+                    manager.isScanning ? "停止扫描" : "扫描 BLE 设备",
                     systemImage: manager.isScanning ? "stop.fill" : "antenna.radiowaves.left.and.right"
                 )
                 .frame(maxWidth: .infinity)
@@ -255,7 +255,7 @@ struct BLEScannerView: View {
 
             if let connected = manager.connectedName {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Connecté : \(connected)")
+                    Text("已连接：\(connected)")
                         .font(.headline)
                         .foregroundStyle(.white)
                     ForEach(Array(manager.discoveredServices.enumerated()), id: \.offset) { _, line in
@@ -263,7 +263,7 @@ struct BLEScannerView: View {
                             .font(.caption.monospaced())
                             .foregroundStyle(.gray)
                     }
-                    Button("Déconnecter", role: .destructive) {
+                    Button("断开连接", role: .destructive) {
                         manager.disconnect()
                     }
                 }
@@ -274,7 +274,7 @@ struct BLEScannerView: View {
             }
 
             if manager.devices.isEmpty {
-                Text("Aucun appareil pour le moment. Lance un scan à proximité d'un objet Bluetooth (écouteurs, montre, capteur…).")
+                Text("暂无设备。请靠近蓝牙设备（耳机、手表、传感器…）后开始扫描。")
                     .font(.caption)
                     .foregroundStyle(.gray)
             }
@@ -294,25 +294,25 @@ struct BLEScannerView: View {
                         .font(.caption2.monospaced())
                         .foregroundStyle(.gray)
                     if !device.serviceUUIDs.isEmpty {
-                        Text("Services : \(device.serviceUUIDs.joined(separator: ", "))")
+                        Text("服务：\(device.serviceUUIDs.joined(separator: ", "))")
                             .font(.caption)
                             .foregroundStyle(.gray)
                     }
                     if let manufacturer = device.manufacturerData {
-                        Text("Fabricant : \(manufacturer)")
+                        Text("厂商：\(manufacturer)")
                             .font(.caption2.monospaced())
                             .foregroundStyle(.gray)
                             .lineLimit(2)
                     }
                     if let txPower = device.txPower {
-                        Text("Puissance TX : \(txPower) dBm")
+                        Text("发射功率：\(txPower) dBm")
                             .font(.caption)
                             .foregroundStyle(.gray)
                     }
                     Button {
                         manager.connect(to: device)
                     } label: {
-                        Label("Connecter et explorer (GATT)", systemImage: "link")
+                        Label("连接并浏览（GATT）", systemImage: "link")
                             .font(.caption.bold())
                     }
                     .foregroundStyle(.cyan)
