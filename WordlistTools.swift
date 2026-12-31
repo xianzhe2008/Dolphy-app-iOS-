@@ -212,10 +212,10 @@ final class WordlistManager: ObservableObject {
         func flushLine() {
             defer { line.removeAll(keepingCapacity: true); tooLong = false }
             if tooLong || line.isEmpty { return }
-            if count >= importLimit { truncated = true; return }
+            if count >= WordlistGenerator.importLimit { truncated = true; return }
             var text = String(decoding: line, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
             if text.hasPrefix("\u{FEFF}") { text.removeFirst() }
-            if text.isEmpty || text.count > maxLineLength { return }
+            if text.isEmpty || text.count > WordlistGenerator.maxLineLength { return }
             if seen.insert(text).inserted {
                 writeBuf += text + "\n"
                 count += 1
@@ -226,7 +226,7 @@ final class WordlistManager: ObservableObject {
             for byte in chunk {
                 if byte == 10 {
                     flushLine()
-                    if count >= importLimit {
+                    if count >= WordlistGenerator.importLimit {
                         truncated = true
                         break readLoop
                     }
@@ -235,7 +235,7 @@ final class WordlistManager: ObservableObject {
                         writeBuf = ""
                     }
                 } else if !tooLong {
-                    if line.count >= maxLineLength * 4 {
+                    if line.count >= WordlistGenerator.maxLineLength * 4 {
                         tooLong = true
                         line.removeAll(keepingCapacity: true)
                     } else {
@@ -244,7 +244,7 @@ final class WordlistManager: ObservableObject {
                 }
             }
         }
-        if !tooLong && !line.isEmpty && count < importLimit { flushLine() }
+        if !tooLong && !line.isEmpty && count < WordlistGenerator.importLimit { flushLine() }
         if !writeBuf.isEmpty { output.write(Data(writeBuf.utf8)) }
         return ImportResult(count: count, truncated: truncated)
     }
